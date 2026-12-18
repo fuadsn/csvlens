@@ -16,6 +16,8 @@ use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
 use std::ffi::OsString;
 use std::io::LineWriter;
+#[cfg(feature = "cli")]
+use std::io::IsTerminal;
 use std::panic;
 use std::thread::panicking;
 
@@ -311,6 +313,13 @@ where
         args_items.push(item.into());
     }
     let args = Args::parse_from(args_items);
+    if args.filename.is_none() && std::io::stdin().is_terminal() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "No CSV input. Specify a filename or pipe CSV data into csvlens.",
+        )
+        .into());
+    }
     run_csvlens_with_options(args.into())
 }
 
