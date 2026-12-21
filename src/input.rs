@@ -36,6 +36,8 @@ pub enum Control {
     Quit,
     BufferContent(Input),
     BufferReset,
+    ClearRowFilter,
+    ClearColumnFilter,
     Select,
     CopySelection,
     SelectMarks,
@@ -258,7 +260,11 @@ impl InputHandler {
             }
             KeyCode::Enter => {
                 let control = if input.value().is_empty() {
-                    Control::BufferReset
+                    match self.mode {
+                        InputMode::Filter => Control::ClearRowFilter,
+                        InputMode::FilterColumns => Control::ClearColumnFilter,
+                        _ => Control::BufferReset,
+                    }
                 } else if self.mode == InputMode::Find {
                     Control::Find(input.value().to_string())
                 } else if self.mode == InputMode::Filter {
@@ -359,5 +365,28 @@ impl InputHandler {
 
     fn is_help_mode(&mut self) -> bool {
         self.mode == InputMode::Help
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_filter_submission_clears_only_the_active_filter() {
+        let mut handler = InputHandler::new(None);
+        let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+        handler.init_buffer(InputMode::Filter);
+        assert!(matches!(handler.handle_key(enter), Control::ClearRowFilter));
+        handler.init_buffer(InputMode::FilterColumns);
+        assert!(matches!(
+            handler.handle_key(enter),
+            Control::ClearColumnFilter
+        ));
+        handler.init_buffer(InputMode::FilterColumns);
+        assert!(matches!(
+            handler.handle_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+            Control::BufferReset
+        ));
     }
 }

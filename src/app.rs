@@ -505,6 +505,14 @@ impl App {
                 self.reset_filter(true);
                 self.reset_columns_filter();
             }
+            Control::ClearRowFilter => {
+                self.csv_table_state.reset_buffer();
+                self.reset_filter(true);
+            }
+            Control::ClearColumnFilter => {
+                self.csv_table_state.reset_buffer();
+                self.reset_columns_filter();
+            }
             Control::ToggleSelectionType => {
                 self.rows_view.selection.toggle_selection_type();
             }
@@ -1374,6 +1382,37 @@ mod tests {
         let actual_buffer = terminal.backend().buffer().clone();
         let lines = to_lines(&actual_buffer);
         assert_eq!(lines, expected);
+    }
+
+    #[test]
+    fn clearing_a_filter_preserves_the_other_filter() {
+        let mut app = AppBuilder::new("tests/data/cities.csv")
+            .filter_regex(Some("Youngstown".to_string()))
+            .build()
+            .unwrap();
+        till_app_ready(&app);
+        let mut terminal = Terminal::new(TestBackend::new(80, 10)).unwrap();
+
+        step_and_draw(
+            &mut app,
+            &mut terminal,
+            Control::FilterColumns("City".into()),
+        );
+        assert!(app.finder.is_some());
+        assert!(app.columns_filter.is_some());
+
+        step_and_draw(&mut app, &mut terminal, Control::ClearColumnFilter);
+        assert!(app.finder.is_some());
+        assert!(app.columns_filter.is_none());
+
+        step_and_draw(
+            &mut app,
+            &mut terminal,
+            Control::FilterColumns("City".into()),
+        );
+        step_and_draw(&mut app, &mut terminal, Control::ClearRowFilter);
+        assert!(app.finder.is_none());
+        assert!(app.columns_filter.is_some());
     }
 
     #[test]
