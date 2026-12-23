@@ -505,6 +505,14 @@ impl App {
                 self.reset_filter(true);
                 self.reset_columns_filter();
             }
+            Control::ClearRowFilter => {
+                self.csv_table_state.reset_buffer();
+                self.reset_filter(true);
+            }
+            Control::ClearColumnFilter => {
+                self.csv_table_state.reset_buffer();
+                self.reset_columns_filter();
+            }
             Control::ToggleSelectionType => {
                 self.rows_view.selection.toggle_selection_type();
             }
@@ -1344,6 +1352,53 @@ mod tests {
         let actual_buffer = terminal.backend().buffer().clone();
         let lines = to_lines(&actual_buffer);
         assert_eq!(lines, expected);
+    }
+
+    #[test]
+    fn test_empty_filter_prompt_clears_only_its_own_filter() {
+        use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+        for (prompt, keep_rows) in [('&', false), ('*', true)] {
+            let mut app = AppBuilder::new("tests/data/cities.csv").build().unwrap();
+            till_app_ready(&app);
+            let mut terminal = Terminal::new(TestBackend::new(80, 10)).unwrap();
+            step_and_draw(
+                &mut app,
+                &mut terminal,
+                Control::FilterColumns("City".into()),
+            );
+            step_and_draw(&mut app, &mut terminal, Control::Filter("Yakima".into()));
+            till_app_ready(&app);
+            step_and_draw(&mut app, &mut terminal, Control::Nothing);
+            assert!(app.rows_view.is_filter());
+            assert!(app.rows_view.columns_filter().is_some());
+
+            // Drive the same key handling as typing an empty & or * prompt.
+            for key in [KeyCode::Char(prompt), KeyCode::Enter] {
+                let control = app
+                    .input_handler
+                    .handle_key(KeyEvent::new(key, KeyModifiers::NONE));
+                step_and_draw(&mut app, &mut terminal, control);
+            }
+            assert_eq!(app.rows_view.is_filter(), keep_rows);
+            assert_eq!(app.rows_view.columns_filter().is_some(), !keep_rows);
+            let lines = to_lines(terminal.backend().buffer());
+            assert!(lines[1].contains("City"));
+            if keep_rows {
+                assert!(lines.iter().any(|line| line.contains("Yakima")));
+                assert!(!lines.iter().any(|line| line.contains("Youngstown")));
+            } else {
+                assert!(!lines[1].contains("LatD"));
+            }
+
+            // 'r' still clears both filters in either case.
+            let control = app
+                .input_handler
+                .handle_key(KeyEvent::new(KeyCode::Char('r'), KeyModifiers::NONE));
+            step_and_draw(&mut app, &mut terminal, control);
+            assert!(!app.rows_view.is_filter());
+            assert!(app.rows_view.columns_filter().is_none());
+        }
     }
 
     #[test]

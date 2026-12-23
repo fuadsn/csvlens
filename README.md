@@ -40,6 +40,8 @@ Key | Action
 `N` (in Find mode) | Jump to previous result
 `&<regex>` | Filter rows using regex (show only matches)
 `*<regex>` | Filter columns using regex (show only matches)
+`&<Enter>` | Clear the row filter, retaining any column filter
+`*<Enter>` | Clear the column filter, retaining any row filter
 `TAB` | Toggle between row, column or cell selection modes
 `>` | Increase selected column's width
 `<` | Decrease selected column's width

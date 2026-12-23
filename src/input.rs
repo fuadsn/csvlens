@@ -36,6 +36,8 @@ pub enum Control {
     Quit,
     BufferContent(Input),
     BufferReset,
+    ClearRowFilter,
+    ClearColumnFilter,
     Select,
     CopySelection,
     SelectMarks,
@@ -89,7 +91,7 @@ impl InputHandler {
         }
     }
 
-    fn handle_key(&mut self, mut key: KeyEvent) -> Control {
+    pub(crate) fn handle_key(&mut self, mut key: KeyEvent) -> Control {
         /*
         The shift key modifier is not consistent across platforms.
 
@@ -258,7 +260,11 @@ impl InputHandler {
             }
             KeyCode::Enter => {
                 let control = if input.value().is_empty() {
-                    Control::BufferReset
+                    match self.mode {
+                        InputMode::Filter => Control::ClearRowFilter,
+                        InputMode::FilterColumns => Control::ClearColumnFilter,
+                        _ => Control::BufferReset,
+                    }
                 } else if self.mode == InputMode::Find {
                     Control::Find(input.value().to_string())
                 } else if self.mode == InputMode::Filter {
