@@ -84,11 +84,16 @@ impl ColumnWidthOverrides {
 pub struct CsvTable<'a> {
     header: &'a [Header],
     rows: &'a [Row],
+    status_row_number: Option<u64>,
 }
 
 impl<'a> CsvTable<'a> {
-    pub fn new(header: &'a [Header], rows: &'a [Row]) -> Self {
-        Self { header, rows }
+    pub fn new(header: &'a [Header], rows: &'a [Row], status_row_number: Option<u64>) -> Self {
+        Self {
+            header,
+            rows,
+            status_row_number,
+        }
     }
 }
 
@@ -788,20 +793,9 @@ impl<'a> CsvTable<'a> {
                 Some((total, true)) => format!("{}+", total),
                 _ => "?".to_owned(),
             };
-            let current_row;
-            if let Some(selection) = &state.selection {
-                current_row = if let Some(i) = selection.row.index() {
-                    self.rows.get(i as usize)
-                } else {
-                    self.rows.first()
-                }
-            } else {
-                current_row = self.rows.first()
-            }
-
-            let row_num = match current_row {
-                Some(row) => row.record_num.to_string(),
-                _ => "-".to_owned(),
+            let row_num = match self.status_row_number {
+                Some(number) => number.to_string(),
+                None => "-".to_owned(),
             };
             content += format!(
                 " [Row {}/{}, Col {}/{}]",

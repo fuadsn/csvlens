@@ -59,6 +59,12 @@ Key | Action
 `H` (or `?`) | Display help
 `q` | Exit
 
+After sorting without a row filter, the status bar's `Row` counter shows the
+position in the sorted view (the selected row, or the first visible row in column
+selection mode). The row numbers in the left gutter still show the original CSV
+record numbers. With a row filter active, the `Row` counter shows the original
+record number and the separate filter counter shows the position within matches.
+
 ### Optional parameters
 
 * `-d <char>`: Use this delimiter when parsing the CSV

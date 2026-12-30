@@ -1091,8 +1091,15 @@ impl App {
         self.rows_view.set_num_rows(num_rows_adjusted).unwrap();
         self.frame_width = Some(size.width);
 
+        let row_index = self
+            .csv_table_state
+            .selection
+            .as_ref()
+            .and_then(|selection| selection.row.index())
+            .unwrap_or(0);
+        let status_row_number = self.rows_view.status_row_number(row_index);
         let rows = self.rows_view.rows();
-        let csv_table = CsvTable::new(self.rows_view.headers(), rows);
+        let csv_table = CsvTable::new(self.rows_view.headers(), rows, status_row_number);
         f.render_stateful_widget(csv_table, size, &mut self.csv_table_state);
         if let Some((x, y)) = self.csv_table_state.cursor_xy {
             f.set_cursor_position(Position::new(x, y));
@@ -2268,7 +2275,7 @@ mod tests {
             "125  │  50      25      11      N     104     39      0       W     Regina       SA       │         ",
             "124  │  39      31      12      N     119     48      35      W     Reno         NV       │         ",
             "─────┴────────────────────────────────────────────────────────────────────────────────────┴─────────",
-            "stdin [Row 128/128, Col 1/10]                                                                       ",
+            "stdin [Row 1/128, Col 1/10]                                                                         ",
         ];
         assert_eq!(lines, expected);
 
@@ -2290,6 +2297,32 @@ mod tests {
             "stdin [Row 1/128, Col 1/10]                                                                         ",
         ];
         assert_eq!(lines, expected);
+    }
+
+    #[test]
+    fn test_sorted_status_row_tracks_view_and_selection() {
+        let mut app = AppBuilder::new("tests/data/cities.csv").build().unwrap();
+        till_app_ready(&app);
+        let backend = TestBackend::new(100, 10);
+        let mut terminal = Terminal::new(backend).unwrap();
+
+        step_and_draw(&mut app, &mut terminal, Control::ToggleSelectionType);
+        for _ in 0..8 {
+            step_and_draw(&mut app, &mut terminal, Control::ScrollRight);
+        }
+        step_and_draw(&mut app, &mut terminal, Control::ToggleSort);
+        till_app_ready(&app);
+        step_and_draw(&mut app, &mut terminal, Control::Nothing);
+        step_and_draw(&mut app, &mut terminal, Control::ScrollDown);
+        let lines = to_lines(terminal.backend().buffer());
+        assert!(lines[3].starts_with("127 "));
+        assert!(lines.last().unwrap().contains("Row 2/128"));
+
+        step_and_draw(&mut app, &mut terminal, Control::ToggleSelectionType);
+        step_and_draw(&mut app, &mut terminal, Control::ScrollDown);
+        let lines = to_lines(terminal.backend().buffer());
+        assert!(lines[4].starts_with("126 "));
+        assert!(lines.last().unwrap().contains("Row 3/128"));
     }
 
     #[test]
@@ -2320,7 +2353,7 @@ mod tests {
             "10  │  chapter10    10       │                                                  ",
             "12  │  chapter20    20       │                                                  ",
             "────┴────────────────────────┴──────────────────────────────────────────────────",
-            "stdin [Row 13/13, Col 1/2]                                                      ",
+            "stdin [Row 1/13, Col 1/2]                                                       ",
         ];
         assert_eq!(lines, expected);
 
@@ -2340,7 +2373,7 @@ mod tests {
             "5  │  file1.txt     1        │                                                  ",
             "4  │  disk11        110      │                                                  ",
             "───┴─────────────────────────┴──────────────────────────────────────────────────",
-            "stdin [Row 8/13, Col 1/2]                                                       ",
+            "stdin [Row 1/13, Col 1/2]                                                       ",
         ];
         assert_eq!(lines, expected);
     }
@@ -2373,7 +2406,7 @@ mod tests {
             "10  │  chapter10    10       │                                                  ",
             "12  │  chapter20    20       │                                                  ",
             "────┴────────────────────────┴──────────────────────────────────────────────────",
-            "stdin [Row 13/13, Col 1/2]                                                      ",
+            "stdin [Row 1/13, Col 1/2]                                                       ",
         ];
         assert_eq!(lines, expected);
 
@@ -2393,7 +2426,7 @@ mod tests {
             "11  │  chapter2     2        │                                                  ",
             "12  │  chapter20    20       │                                                  ",
             "────┴────────────────────────┴──────────────────────────────────────────────────",
-            "stdin [Row 13/13, Col 1/2]                                                      ",
+            "stdin [Row 1/13, Col 1/2]                                                       ",
         ];
         assert_eq!(lines, expected);
     }
@@ -3303,7 +3336,7 @@ mod tests {
             "74  │  33          38      23      N     96      36      36      W     Sher…    ",
             "51  │  33          25      48      N     94      3       0       W     Texa…    ",
             "────┴───────────────────────────────────────────────────────────────────────────",
-            "stdin [Row 93/128, Col 1/10]                                                    ",
+            "stdin [Row 19/128, Col 1/10]                                                    ",
         ];
         let actual_buffer = terminal.backend().buffer().clone();
         let lines = to_lines(&actual_buffer);

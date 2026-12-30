@@ -581,6 +581,17 @@ impl RowsView {
             .saturating_sub(1)
     }
 
+    /// The status bar shows position in an unfiltered sorted view, while
+    /// the row gutter retains the original CSV record number.
+    pub fn status_row_number(&self, row_index: u64) -> Option<u64> {
+        let row = self.rows.get(row_index as usize)?;
+        if self.sorter.is_some() && !self.is_filter() {
+            Some(self.rows_from.saturating_add(row_index).saturating_add(1))
+        } else {
+            Some(row.record_num as u64)
+        }
+    }
+
     pub fn selected_offset(&self) -> Option<u64> {
         self.selection
             .row
